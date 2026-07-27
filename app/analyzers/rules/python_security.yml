@@ -1,0 +1,23 @@
+rules:
+  - id: use-of-eval
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: exec(...)
+    message: >-
+      Avoid eval()/exec() - they can execute arbitrary code and are a common
+      injection vector when fed untrusted input.
+    languages: [python]
+    severity: ERROR
+
+  - id: hardcoded-secret-assignment
+    patterns:
+      - pattern: $VAR = "..."
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: (?i)^(password|secret|token|api_key)$
+    message: >-
+      Possible hardcoded secret. Load sensitive values from environment
+      variables or a secrets manager instead.
+    languages: [python]
+    severity: WARNING
