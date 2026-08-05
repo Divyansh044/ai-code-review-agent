@@ -55,3 +55,14 @@ def test_semgrep_runner_detects_eval_end_to_end(tmp_path: Path) -> None:
     assert result.success is True
     assert result.tool == "semgrep"
     assert any(f.rule_id.endswith("use-of-eval") for f in result.findings)
+
+
+@pytest.mark.skipif(shutil.which("semgrep") is None, reason="semgrep is not installed on PATH")
+def test_semgrep_runner_scopes_scan_to_given_files(tmp_path: Path) -> None:
+    (tmp_path / "bad.py").write_text("def run(user_input):\n    return eval(user_input)\n")
+    (tmp_path / "also_bad.py").write_text("def run2(user_input):\n    return eval(user_input)\n")
+
+    result = SemgrepRunner().run(tmp_path, files=["bad.py"])
+
+    assert result.success is True
+    assert {f.file for f in result.findings} == {"bad.py"}

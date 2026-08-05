@@ -20,10 +20,11 @@ def _map_severity(code: str) -> Severity:
 
 
 class RuffRunner:
-    def run(self, path: Path) -> AnalysisResult:
+    def run(self, path: Path, files: list[str] | None = None) -> AnalysisResult:
+        targets = files if files else ["."]
         try:
             result = subprocess.run(
-                ["ruff", "check", "--output-format=json", "."],
+                ["ruff", "check", "--output-format=json", *targets],
                 cwd=path,
                 capture_output=True,
                 text=True,

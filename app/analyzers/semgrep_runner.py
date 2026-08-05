@@ -38,10 +38,11 @@ class SemgrepRunner:
     def __init__(self, config: str = DEFAULT_CONFIG) -> None:
         self._config = config
 
-    def run(self, path: Path) -> AnalysisResult:
+    def run(self, path: Path, files: list[str] | None = None) -> AnalysisResult:
+        targets = files if files else ["."]
         try:
             result = subprocess.run(
-                ["semgrep", "scan", "--config", self._config, "--json", "."],
+                ["semgrep", "scan", "--config", self._config, "--json", *targets],
                 cwd=path,
                 capture_output=True,
                 text=True,

@@ -26,3 +26,13 @@ def test_ruff_reports_no_findings_for_clean_file(tmp_path: Path) -> None:
 
     assert result.success is True
     assert result.findings == []
+
+
+def test_ruff_scopes_scan_to_given_files(tmp_path: Path) -> None:
+    (tmp_path / "bad.py").write_text("import os\n\nprint('hi')\n")
+    (tmp_path / "also_bad.py").write_text("import sys\n\nprint('hi')\n")
+
+    result = RuffRunner().run(tmp_path, files=["bad.py"])
+
+    assert result.success is True
+    assert [f.file for f in result.findings] == ["bad.py"]

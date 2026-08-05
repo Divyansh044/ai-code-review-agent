@@ -1,9 +1,12 @@
 import json
 import logging
+from collections.abc import Awaitable, Callable
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
 
 from app.core.config import Settings, get_settings
+from app.models import PullRequestInfo
+from app.orchestrator.runner import run_review
 from app.webhooks.parser import parse_pull_request_event
 from app.webhooks.security import verify_signature
 
@@ -13,12 +16,20 @@ router = APIRouter()
 
 HANDLED_PULL_REQUEST_ACTIONS = {"opened", "synchronize", "reopened"}
 
+ReviewRunner = Callable[[PullRequestInfo, Settings], Awaitable[None]]
+
+
+def get_review_runner() -> ReviewRunner:
+    return run_review
+
 
 @router.post("/webhook/github")
 async def github_webhook(
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     settings: Settings = Depends(get_settings),
+    review_runner: ReviewRunner = Depends(get_review_runner),
     x_github_event: str = Header(...),
     x_hub_signature_256: str | None = Header(default=None),
 ) -> dict[str, str | int]:
@@ -46,6 +57,8 @@ async def github_webhook(
         pull_request.number,
         action,
     )
+
+    background_tasks.add_task(review_runner, pull_request, settings)
 
     response.status_code = 202
     return {"status": "accepted", "pull_request": pull_request.number, "action": action}
