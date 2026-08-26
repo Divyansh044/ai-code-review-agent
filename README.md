@@ -15,16 +15,35 @@ Stack: FastAPI, Pydantic, GitPython, Ruff, Semgrep, the OpenAI API, Docker, AWS 
 
 ## Status
 
-Under active, incremental development. Currently implemented:
+Under active, incremental development. The core pipeline is fully wired up and
+functional end-to-end (webhook → GitHub API → repo checkout → static analysis → LLM
+review → posted back to the PR); what's left is deployment and a formal evaluation
+framework.
+
+Implemented:
 
 - Core Pydantic data models (`app/models/`): `RepositoryInfo`, `PullRequestInfo`,
   `AnalysisResult`/`Finding`, `ReviewContext`, `ReviewResult`/`ReviewComment`.
 - Typed settings loaded from `.env` (`app/core/config.py`).
-- A minimal FastAPI app with a `/health` endpoint (`app/main.py`).
+- A FastAPI app with a `/health` endpoint (`app/main.py`).
+- GitHub webhook ingestion (`app/webhooks/`): HMAC signature verification and
+  `pull_request` event parsing (`opened`/`synchronize`/`reopened`).
+- A GitHub API client (`app/github/`): fetch a PR's changed files and diff, post a
+  review with inline comments.
+- A repository manager (`app/git/`): shallow-fetches just a PR's commit into a temp
+  workspace and cleans it up afterward.
+- Static analysis runners (`app/analyzers/`): Ruff and Semgrep, scoped to a PR's
+  changed files, with a small bundled Semgrep ruleset.
+- LLM review generation (`app/llm/`): builds a review prompt from the diff and
+  findings, calls OpenAI's structured-outputs API to get back a validated
+  `ReviewResult`.
+- Orchestration (`app/orchestrator/`): wires all of the above into one flow, triggered
+  from the webhook route via a FastAPI background task so GitHub's response-time limit
+  isn't blocked by the LLM call.
 
-Not yet built: webhook ingestion, the GitHub API client, repository checkout, the
-Ruff/Semgrep runners, LLM review generation, orchestration, deployment, and the
-evaluation framework.
+Not yet built: Docker + AWS EC2 deployment (currently only runnable locally, e.g. via
+`ngrok` for a real webhook test), and the evaluation framework (labeled dataset +
+precision/usefulness scoring).
 
 ## Local development
 
